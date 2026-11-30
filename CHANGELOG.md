@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/).
 
 ### Added
 
+- Four extension modules: `range.mbt` (comparator ranges with caret, tilde, partial, wildcard, hyphen and alternatives), `bump.mbt` (immutable version transformations with overflow-safe numeric increment), `inspect.mbt` (sorting, filtering, grouping and deduplication) and `format.mbt` (construction and rendering). Twelve new test groups bring the total to 37; all pass via the JS backend.
 - `Version` now derives `Eq` and `Debug`, so values can be compared and printed directly. Note that `==` is structural equality (build metadata counts), while `compare(a, b) == 0` is SemVer precedence equality (build metadata ignored).
 - Parse errors now name the offending fragment (e.g. `invalid character in identifier: alpha_1`) instead of a generic message.
 - 9 spec-conformance test groups derived from the SemVer 2.0.0 text: official precedence chain, comparison laws, validity/invalidity matrices, ASCII ordering, build metadata, round-tripping and error messages.
@@ -31,7 +32,7 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/).
 ### Changed
 
 - The demo is now a real CLI with default values instead of hardcoded output.
-- Test counts in README, PROJECT_PROPOSAL and AI_USAGE now match the actual test run (25).
+- Test counts in README, PROJECT_PROPOSAL, AI_USAGE and COMPLIANCE_CHECK now match the actual test run (37).
 
 ## [0.1.0] - 2026-11-25
 

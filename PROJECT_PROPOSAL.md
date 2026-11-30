@@ -11,11 +11,11 @@ MoonBit 生态在分发工具链、包和示例时，需要一个可靠、无依
 - 严格解析 `MAJOR.MINOR.PATCH[-PRERELEASE][+BUILD]`；
 - 校验前导零、非法字符与空标识符；
 - 按 SemVer 2.0.0 正确比较优先级，build metadata 不参与比较；
-- 提供 README、API 说明、25 组测试与可传参 CLI demo。
+- 提供 README、API 说明、37 组测试与可传参 CLI demo。
 
 ## 3. 非目标
 
-- 不实现版本范围表达式（`^`、`~`、通配符）。
+- 不实现完整的包管理器语义（依赖解析、自动升级与网络分发）。
 - 不实现包管理、网络分发或自动升级逻辑。
 - 不引入第三方依赖。
 
@@ -24,7 +24,8 @@ MoonBit 生态在分发工具链、包和示例时，需要一个可靠、无依
 | 交付物 | 位置 |
 | --- | --- |
 | 核心库 | `src/version.mbt` |
-| 测试 | `src/version_test.mbt` |
+| 扩展模块 | `src/range.mbt`、`src/bump.mbt`、`src/inspect.mbt`、`src/format.mbt` |
+| 测试 | `src/version_test.mbt`、`src/spec_test.mbt`、`src/extensions_test.mbt` |
 | 可传参 CLI | `src/cmd/main.mbt` |
 | CI 工作流 | `.github/workflows/ci.yml` |
 | 开发日志 | `DEVELOPMENT_LOG.md` |
@@ -41,7 +42,7 @@ moon test --target js
 moon run src/cmd --target js -- 1.0.0-beta.2 1.0.0-beta.11
 ```
 
-当前结果：类型检查 0 错误，测试 25/25 通过，CLI 输出符合 SemVer 规则。
+当前结果：类型检查 0 错误，测试 37/37 通过，CLI 输出符合 SemVer 规则。
 
 ## 6. 技术要点
 

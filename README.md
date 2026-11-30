@@ -11,7 +11,7 @@
 - 按 SemVer 2.0.0 规则比较优先级：主版本/次版本/修订号逐项比较，预发布版本低于正式版本，数字标识符按数值比较，字母数字标识符按字典序比较。
 - 保留 build metadata，但按规范在比较时忽略它。
 - 数字分量用规范化字符串存储，任意长度都不溢出（SemVer 对数字无大小上限）。
-- 提供可传参的 CLI demo、25 组测试与 GitHub Actions CI。
+- 提供可传参的 CLI demo、37 组测试与 GitHub Actions CI。
 
 ## 目录结构
 
@@ -28,8 +28,14 @@ moonbit-semver/
 ├── LICENSE                   # MIT
 ├── src/
 │   ├── moon.pkg              # 库包
-│   ├── version.mbt           # 核心实现
-│   ├── version_test.mbt      # 测试
+│   ├── version.mbt           # 核心解析与比较
+│   ├── range.mbt             # 版本范围表达式
+│   ├── bump.mbt              # 版本递增与元数据变换
+│   ├── inspect.mbt           # 版本集合排序、筛选与分组
+│   ├── format.mbt            # 构造与渲染
+│   ├── version_test.mbt      # 核心测试
+│   ├── spec_test.mbt         # 规范一致性测试
+│   ├── extensions_test.mbt   # 扩展模块测试
 │   └── cmd/
 │       ├── moon.pkg          # 可执行 CLI
 │       └── main.mbt
@@ -47,7 +53,7 @@ moonbit-semver/
 
 ```bash
 moon check                 # 类型检查
-moon test --target js      # 运行测试（25 passed）
+moon test --target js      # 运行测试（37 passed）
 moon run src/cmd --target js
 moon run src/cmd --target js -- 1.0.0-beta.2 1.0.0-beta.11
 ```
@@ -75,6 +81,9 @@ println(@moonbit-semver.compare(a, b)) // -1
 
 println(@moonbit-semver.is_valid("1.0.0+01")) // true
 println(@moonbit-semver.compare_text("1.0.0-alpha", "1.0.0")) // Ok(-1)
+
+let range = @moonbit-semver.parse_range(">=1.2.0 <2.0.0").unwrap()
+println(@moonbit-semver.satisfies(range, @moonbit-semver.parse("1.9.0").unwrap())) // true
 ```
 
 核心 API：
@@ -86,6 +95,8 @@ println(@moonbit-semver.compare_text("1.0.0-alpha", "1.0.0")) // Ok(-1)
 | `to_string(Version) -> String` | 输出规范化版本字符串 |
 | `is_valid(String) -> Bool` | 快速判断输入是否为合法 SemVer 2.0.0 |
 | `compare_text(String, String) -> Result[Int, String]` | 直接比较字符串，错误会标明是哪一侧非法 |
+
+其余公开 API 覆盖四类扩展能力：范围解析与匹配（`parse_range` / `satisfies` / `satisfies_text` / `range_to_string` / `range_group_count`）、版本递增与元数据变换（`bump_major` / `bump_minor` / `bump_patch` / `with_prerelease` / `with_build` 等）、版本集合处理（`sort_versions` / `filter_satisfying` / `group_by_core` / `deduplicate` 等）以及构造与渲染（`from_components` / `to_json` / `to_slug` / `format_table` 等）。合计 49 个公开函数。
 
 数据类型：
 
@@ -111,7 +122,7 @@ ASCII 排序不依赖 MoonBit 内置的字符串比较运算符：标识符按�
 
 ## 边界与非目标
 
-- 不实现版本范围语法（如 `^1.2.0`）。
+- 版本范围仅支持常用比较形式（`>=` / `<` / `^` / `~` / 通配符 / 连字符 / `||`），不实现完整包管理器语义。
 - 不实现版本排序的网络分发或包管理逻辑。
 - 不引入任何第三方依赖，保证可审计和可复现。
 
