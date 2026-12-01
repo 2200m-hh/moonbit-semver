@@ -11,7 +11,8 @@ MoonBit 生态在分发工具链、包和示例时，需要一个可靠、无依
 - 严格解析 `MAJOR.MINOR.PATCH[-PRERELEASE][+BUILD]`；
 - 校验前导零、非法字符与空标识符；
 - 按 SemVer 2.0.0 正确比较优先级，build metadata 不参与比较；
-- 提供 README、API 说明、53 组测试与可传参 CLI demo。
+- 提供 README、API 说明、63 组测试与可传参 CLI demo。
+- 支持从 JSON 清单读取根需求与发布目录，先校验再求解，可用于 CI 门禁。
 - 求解失败时输出最小冲突声明集，并可按包名排序渲染为可复现锁文件。
 - 提供发布兼容性审计：变更分级、breaking 判定、版本清单报告与多约束交集筛选。
 - 提供传递依赖版本求解：按需求与发布元数据选择版本，支持回溯与循环依赖。
@@ -45,7 +46,7 @@ moon test --target js
 moon run src/cmd --target js -- 1.0.0-beta.2 1.0.0-beta.11
 ```
 
-当前结果：类型检查 0 错误，测试 53/53 通过，CLI 输出符合 SemVer 规则。
+当前结果：类型检查 0 错误，测试 63/63 通过，CLI 输出符合 SemVer 规则。
 
 ## 6. 技术要点
 

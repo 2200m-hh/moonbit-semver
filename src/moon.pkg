@@ -1,1 +1,5 @@
 // Library package: no special package type is needed.
+
+import {
+  "moonbitlang/core/json" @json,
+}

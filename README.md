@@ -11,7 +11,7 @@
 - 按 SemVer 2.0.0 规则比较优先级：主版本/次版本/修订号逐项比较，预发布版本低于正式版本，数字标识符按数值比较，字母数字标识符按字典序比较。
 - 保留 build metadata，但按规范在比较时忽略它。
 - 数字分量用规范化字符串存储，任意长度都不溢出（SemVer 对数字无大小上限）。
-- 提供可传参的 CLI demo、依赖求解演示、53 组测试与 GitHub Actions CI。
+- 提供可传参的 CLI demo、依赖求解演示、JSON 清单解析、63 组测试与 GitHub Actions CI。
 - 提供发布兼容性与多约束审计模块：变更分级、breaking 判定、批量版本报告与多范围交集筛选。
 
 ## 目录结构
@@ -36,11 +36,13 @@ moonbit-semver/
 │   ├── format.mbt            # 构造与渲染
 │   ├── audit.mbt             # 发布兼容性与多约束审计
 │   ├── resolve.mbt           # 传递依赖求解、冲突最小集与锁文件渲染
+│   ├── manifest.mbt          # JSON 清单解析与校验
 │   ├── version_test.mbt      # 核心测试
 │   ├── spec_test.mbt         # 规范一致性测试
 │   ├── extensions_test.mbt   # 扩展模块测试
 │   ├── audit_test.mbt        # 审计模块测试
 │   ├── resolve_test.mbt      # 依赖求解测试
+│   ├── manifest_test.mbt     # JSON 清单测试
 │   ├── cmd_resolve/
 │   │   └── main.mbt          # 求解器演示（成功 / 冲突两种场景）
 │   └── cmd/
@@ -60,11 +62,12 @@ moonbit-semver/
 
 ```bash
 moon check                 # 类型检查
-moon test --target js      # 运行测试（53 passed）
+moon test --target js      # 运行测试（63 passed）
 moon run src/cmd --target js
 moon run src/cmd --target js -- 1.0.0-beta.2 1.0.0-beta.11
 moon run src/cmd_resolve --target js            # 打印可复现锁文件
 moon run src/cmd_resolve --target js -- conflict # 打印冲突最小集
+moon run src/cmd_resolve --target js -- manifest '<json>' # 读取 JSON 清单求解
 ```
 
 > 说明：在部分受限环境中 Wasm 测试运行器可能缺少运行库，此时用 `--target js` 走 Node.js 后端即可正常执行；这不改变代码本身。
@@ -105,7 +108,7 @@ println(@moonbit-semver.satisfies(range, @moonbit-semver.parse("1.9.0").unwrap()
 | `is_valid(String) -> Bool` | 快速判断输入是否为合法 SemVer 2.0.0 |
 | `compare_text(String, String) -> Result[Int, String]` | 直接比较字符串，错误会标明是哪一侧非法 |
 
-其余公开 API 覆盖六类扩展能力：范围解析与匹配（`parse_range` / `satisfies` / `satisfies_text` / `range_to_string` / `range_group_count`）、版本递增与元数据变换（`bump_major` / `bump_minor` / `bump_patch` / `with_prerelease` / `with_build` 等）、版本集合处理（`sort_versions` / `filter_satisfying` / `group_by_core` / `deduplicate` 等）、构造与渲染（`from_components` / `to_json` / `to_slug` / `format_table` 等）、发布审计（`classify_change` / `is_breaking` / `breaking_reason` / `change_report` / `excluded_by_text` / `satisfies_all_text` / `find_compatible_text`）以及传递依赖版本求解（`resolve` / `resolve_detailed` / `format_lockfile`）。合计 59 个公开函数。
+其余公开 API 覆盖六类扩展能力：范围解析与匹配（`parse_range` / `satisfies` / `satisfies_text` / `range_to_string` / `range_group_count`）、版本递增与元数据变换（`bump_major` / `bump_minor` / `bump_patch` / `with_prerelease` / `with_build` 等）、版本集合处理（`sort_versions` / `filter_satisfying` / `group_by_core` / `deduplicate` 等）、构造与渲染（`from_components` / `to_json` / `to_slug` / `format_table` 等）、发布审计（`classify_change` / `is_breaking` / `breaking_reason` / `change_report` / `excluded_by_text` / `satisfies_all_text` / `find_compatible_text`）以及传递依赖版本求解（`resolve` / `resolve_detailed` / `format_lockfile`）与 JSON 清单解析（`parse_manifest` / `resolve_manifest`）。合计 61 个公开函数。
 
 数据类型：
 

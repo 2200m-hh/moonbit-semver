@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/).
 
 ### Added
 
+- `manifest.mbt`: JSON dependency manifest parsing with validation of requirements, release versions, dependency ranges, duplicate packages and duplicate versions. `resolve_manifest` validates then solves in one call. `src/cmd_resolve` accepts a `manifest <json>` argument. Ten test groups bring the total to 63. Public functions: 61.
+
+### Added
+
 - `resolve.mbt`: `resolve_detailed` returns a minimal unsatisfiable subset when a graph cannot be solved, so callers see exactly which declarations conflict rather than a generic failure. `format_lockfile` renders selections in deterministic package-name order. `ConflictReport` exposes the conflicting declarations and a human-readable reason. Five more test groups bring the total to 53. Public functions: 59.
 - `src/cmd_resolve`: a second CLI demo that prints either a resolved lockfile or a conflict report.
 

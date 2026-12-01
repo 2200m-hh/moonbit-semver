@@ -73,9 +73,29 @@ fn scenario_conflict() -> Unit {
   }
 }
 
+fn scenario_manifest(json_text : String) -> Unit {
+  match @semver.resolve_manifest(json_text) {
+    Err(e) => {
+      println(e)
+      @env.exit(1)
+    }
+    Ok(solution) => {
+      println("# resolved lockfile")
+      let text = @semver.format_lockfile(solution)
+      for line in text.split("\n") {
+        if line.length() > 0 {
+          println(line)
+        }
+      }
+    }
+  }
+}
+
 fn main {
   let args = @env.args()
-  if args.length() > 2 && args[2] == "conflict" {
+  if args.length() > 3 && args[2] == "manifest" {
+    scenario_manifest(args[3])
+  } else if args.length() > 2 && args[2] == "conflict" {
     scenario_conflict()
   } else {
     scenario_ok()

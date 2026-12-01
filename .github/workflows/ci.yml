@@ -30,3 +30,4 @@ jobs:
         run: |
           moon run src/cmd_resolve --target js
           moon run src/cmd_resolve --target js -- conflict
+          moon run src/cmd_resolve --target js -- manifest '{"requirements":["web >=1.0.0"],"catalog":[{"name":"web","releases":[{"version":"1.2.0","deps":[]}]}]}'
