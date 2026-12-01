@@ -11,7 +11,8 @@
 - 按 SemVer 2.0.0 规则比较优先级：主版本/次版本/修订号逐项比较，预发布版本低于正式版本，数字标识符按数值比较，字母数字标识符按字典序比较。
 - 保留 build metadata，但按规范在比较时忽略它。
 - 数字分量用规范化字符串存储，任意长度都不溢出（SemVer 对数字无大小上限）。
-- 提供可传参的 CLI demo、37 组测试与 GitHub Actions CI。
+- 提供可传参的 CLI demo、43 组测试与 GitHub Actions CI。
+- 提供发布兼容性与多约束审计模块：变更分级、breaking 判定、批量版本报告与多范围交集筛选。
 
 ## 目录结构
 
@@ -33,9 +34,11 @@ moonbit-semver/
 │   ├── bump.mbt              # 版本递增与元数据变换
 │   ├── inspect.mbt           # 版本集合排序、筛选与分组
 │   ├── format.mbt            # 构造与渲染
+│   ├── audit.mbt             # 发布兼容性与多约束审计
 │   ├── version_test.mbt      # 核心测试
 │   ├── spec_test.mbt         # 规范一致性测试
 │   ├── extensions_test.mbt   # 扩展模块测试
+│   ├── audit_test.mbt        # 审计模块测试
 │   └── cmd/
 │       ├── moon.pkg          # 可执行 CLI
 │       └── main.mbt
@@ -53,7 +56,7 @@ moonbit-semver/
 
 ```bash
 moon check                 # 类型检查
-moon test --target js      # 运行测试（37 passed）
+moon test --target js      # 运行测试（43 passed）
 moon run src/cmd --target js
 moon run src/cmd --target js -- 1.0.0-beta.2 1.0.0-beta.11
 ```
@@ -96,7 +99,7 @@ println(@moonbit-semver.satisfies(range, @moonbit-semver.parse("1.9.0").unwrap()
 | `is_valid(String) -> Bool` | 快速判断输入是否为合法 SemVer 2.0.0 |
 | `compare_text(String, String) -> Result[Int, String]` | 直接比较字符串，错误会标明是哪一侧非法 |
 
-其余公开 API 覆盖四类扩展能力：范围解析与匹配（`parse_range` / `satisfies` / `satisfies_text` / `range_to_string` / `range_group_count`）、版本递增与元数据变换（`bump_major` / `bump_minor` / `bump_patch` / `with_prerelease` / `with_build` 等）、版本集合处理（`sort_versions` / `filter_satisfying` / `group_by_core` / `deduplicate` 等）以及构造与渲染（`from_components` / `to_json` / `to_slug` / `format_table` 等）。合计 49 个公开函数。
+其余公开 API 覆盖五类扩展能力：范围解析与匹配（`parse_range` / `satisfies` / `satisfies_text` / `range_to_string` / `range_group_count`）、版本递增与元数据变换（`bump_major` / `bump_minor` / `bump_patch` / `with_prerelease` / `with_build` 等）、版本集合处理（`sort_versions` / `filter_satisfying` / `group_by_core` / `deduplicate` 等）、构造与渲染（`from_components` / `to_json` / `to_slug` / `format_table` 等）以及发布审计（`classify_change` / `is_breaking` / `breaking_reason` / `change_report` / `excluded_by_text` / `satisfies_all_text` / `find_compatible_text`）。合计 56 个公开函数。
 
 数据类型：
 

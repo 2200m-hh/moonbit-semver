@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `audit.mbt`: release compatibility and multi-constraint audit. `classify_change` labels a transition as major/minor/patch/prerelease/build/none/downgrade; `is_breaking` and `breaking_reason` apply a documented 0.x policy; `change_report` renders an ordered release series; `excluded_by_text`, `satisfies_all_text` and `find_compatible_text` intersect several range requirements and report which ones reject a candidate. Six new test groups bring the total to 43. Public functions: 56.
+
 ### Fixed
 
 - **Correctness**: `split_char` now iterates in UTF-16 code-unit space, matching `unsafe_substring` and `String::length()`. Supplementary-plane characters (emoji) are no longer cut into lone surrogates, so error messages name the complete identifier. `find("+")` / `find("-")` already returned code-unit offsets and were left unchanged.
