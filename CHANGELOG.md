@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/).
 
 ### Added
 
+- `resolve.mbt`: a transitive dependency version resolver. It reads `name <range>` requirements, follows release-declared dependencies, prefers the newest compatible release and backtracks on conflict; cycles terminate through the assignment table. Five test groups cover direct selection, transitive dependencies, unsatisfiable graphs, backtracking and cycles. Public functions: 57, tests: 48.
+
 - `audit.mbt`: release compatibility and multi-constraint audit. `classify_change` labels a transition as major/minor/patch/prerelease/build/none/downgrade; `is_breaking` and `breaking_reason` apply a documented 0.x policy; `change_report` renders an ordered release series; `excluded_by_text`, `satisfies_all_text` and `find_compatible_text` intersect several range requirements and report which ones reject a candidate. Six new test groups bring the total to 43. Public functions: 56.
 
 ### Fixed
