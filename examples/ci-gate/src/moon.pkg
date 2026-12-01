@@ -1,0 +1,6 @@
+pkgtype(kind: "executable")
+
+import {
+  "moonbitlang/core/env" @env,
+  "2200m-hh/ci-gate-example/gate" @gate,
+}

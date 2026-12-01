@@ -36,3 +36,6 @@ jobs:
         run: |
           moon run src/cmd_gate --target js
           moon run src/cmd_gate --target js -- verify
+
+      - name: Run downstream ci-gate example
+        run: bash examples/ci-gate/ci.sh

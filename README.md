@@ -11,7 +11,7 @@
 - 按 SemVer 2.0.0 规则比较优先级：主版本/次版本/修订号逐项比较，预发布版本低于正式版本，数字标识符按数值比较，字母数字标识符按字典序比较。
 - 保留 build metadata，但按规范在比较时忽略它。
 - 数字分量用规范化字符串存储，任意长度都不溢出（SemVer 对数字无大小上限）。
-- 提供可传参的 CLI demo、依赖求解演示、JSON 清单解析、发布门禁演示、75 组测试与 GitHub Actions CI。
+- 提供可传参的 CLI demo、依赖求解演示、JSON 清单解析、发布门禁演示、82 组测试（主库 75 + 下游样例 7）与 GitHub Actions CI，并附带一个可运行的 `examples/ci-gate` 下游项目样例。
 - 提供发布兼容性与多约束审计模块：变更分级、breaking 判定、批量版本报告与多范围交集筛选。
 
 ## 目录结构
@@ -19,6 +19,7 @@
 ```
 moonbit-semver/
 ├── moon.mod                  # 模块配置
+├── moon.work                 # workspace：主库 + examples/ci-gate
 ├── README.md                 # 项目说明
 ├── PROJECT_PROPOSAL.md       # 报名用一页项目说明
 ├── AI_USAGE.md               # AI 使用说明（赛事验收项）
@@ -54,6 +55,15 @@ moonbit-semver/
 │   └── cmd/
 │       ├── moon.pkg          # 可执行 CLI
 │       └── main.mbt
+examples/
+└── ci-gate/                  # 下游项目样例（独立模块，workspace 成员）
+    ├── moon.mod
+    ├── manifest.json
+    ├── lockfile.txt
+    ├── ci.sh
+    └── src/
+        ├── main.mbt          # solve / check / policy / all
+        └── gate/             # 门禁逻辑 + 7 组测试
 └── .github/
     ├── ISSUE_TEMPLATE/
     │   ├── bug_report.md
@@ -68,7 +78,7 @@ moonbit-semver/
 
 ```bash
 moon check                 # 类型检查
-moon test --target js      # 运行测试（75 passed）
+moon test --target js      # 运行测试（82 passed，含 ci-gate 样例 7 组）
 moon run src/cmd --target js
 moon run src/cmd --target js -- 1.0.0-beta.2 1.0.0-beta.11
 moon run src/cmd_resolve --target js            # 打印可复现锁文件
