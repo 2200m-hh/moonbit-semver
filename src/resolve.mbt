@@ -185,3 +185,144 @@ pub fn resolve(
   let assignments : Array[Selection] = []
   solve(pending, assignments, catalog)
 }
+
+// A conflict report names the smallest set of declared requirements that
+// still makes the graph unsatisfiable. Reporting "some conflict happened"
+// is not actionable; a minimal unsatisfiable subset tells the caller exactly
+// which declarations to edit.
+pub(all) struct ConflictReport {
+  requirements : Array[String]
+  reason : String
+}
+
+fn texts_of(requirements : Array[Requirement]) -> Array[String] {
+  let out : Array[String] = []
+  for requirement in requirements {
+    out.push(requirement.text)
+  }
+  out
+}
+
+fn is_unsatisfiable(texts : Array[String], catalog : Array[Package]) -> Bool {
+  let requirements : Array[Requirement] = []
+  for text in texts {
+    requirements.push(Requirement::{ text: text })
+  }
+  match resolve(requirements, catalog) {
+    Ok(_) => false
+    Err(_) => true
+  }
+}
+
+/// Resolve with a minimal unsatisfiable subset on failure.
+///
+/// When the graph cannot be solved, this drops one requirement at a time and
+/// keeps the ones whose removal does not restore satisfiability. The result
+/// is a local-minimum conflicting set: every member is necessary given the
+/// others, so the caller gets a concrete starting point for fixing the graph.
+/// A plain "resolution failed" string cannot provide that information.
+pub fn resolve_detailed(
+  requirements : Array[Requirement],
+  catalog : Array[Package],
+) -> Result[Array[Selection], ConflictReport] {
+  match resolve(requirements, catalog) {
+    Ok(solution) => Ok(solution)
+    Err(_) => {
+      let mut core = texts_of(requirements)
+      let mut index = 0
+      while index < core.length() {
+        let trial : Array[String] = []
+        for current = 0; current < core.length(); current = current + 1 {
+          if current != index {
+            trial.push(core[current])
+          }
+        }
+        if trial.length() > 0 && is_unsatisfiable(trial, catalog) {
+          core = trial
+        } else {
+          index = index + 1
+        }
+      }
+      let reason = "no selection satisfies all requirements; conflicting declarations:\n"
+      let detail = join_lines(core)
+      Err(ConflictReport::{ requirements: core, reason: reason + detail })
+    }
+  }
+}
+
+fn join_lines(lines : Array[String]) -> String {
+  let mut out = ""
+  for line in lines {
+    if out.length() > 0 {
+      out = out + "\n"
+    }
+    out = out + "- " + line
+  }
+  out
+}
+
+// MoonBit's built-in String ordering compares length first, which is not
+// lexicographic. Lockfiles need a stable byte/code-point order, so compare
+// characters element by element instead.
+fn selection_name(a : Selection, b : Selection) -> Int {
+  if a.name == b.name {
+    return 0
+  }
+  let left = a.name.to_array()
+  let right = b.name.to_array()
+  let shared = if left.length() < right.length() {
+    left.length()
+  } else {
+    right.length()
+  }
+  for index = 0; index < shared; index = index + 1 {
+    let lc = left[index].to_int()
+    let rc = right[index].to_int()
+    if lc != rc {
+      if lc < rc {
+        return -1
+      } else {
+        return 1
+      }
+    }
+  }
+  if left.length() < right.length() {
+    -1
+  } else {
+    1
+  }
+}
+
+fn sort_selections(items : Array[Selection]) -> Unit {
+  for index = 0; index < items.length(); index = index + 1 {
+    let mut best = index
+    for inner = index + 1; inner < items.length(); inner = inner + 1 {
+      if selection_name(items[inner], items[best]) < 0 {
+        best = inner
+      }
+    }
+    if best != index {
+      let temporary = items[index]
+      items[index] = items[best]
+      items[best] = temporary
+    }
+  }
+}
+
+/// Render a solution as deterministic lockfile text.
+///
+/// Package order is sorted by name, so the same solution always serializes
+/// to the same text regardless of the order requirements were declared in.
+/// The output can be diffed and committed as a lock artifact.
+pub fn format_lockfile(solution : Array[Selection]) -> String {
+  let items : Array[Selection] = []
+  for selection in solution {
+    items.push(selection)
+  }
+  sort_selections(items)
+  let mut out = ""
+  for selection in items {
+    out = out + selection.name + " = \"" + selection.version + "\"\n"
+  }
+  out
+}
