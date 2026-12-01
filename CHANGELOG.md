@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/).
 
 ### Added
 
+- `policy.mbt` and `verify.mbt`: configurable release gating and lockfile/manifest consistency checks. `parse_policy` reads a line-oriented boolean config; `evaluate_change` and `evaluate_series` produce PASS/FAIL decisions with reasons. `parse_lockfile` accepts deterministic lockfile text and `verify_lockfile` reports unknown packages, stale versions, unsatisfied requirements, missing dependencies and unreachable entries in one pass. `src/cmd_gate` demos both successful paths in CI. Twelve test groups bring the total to 75. Public functions: 72.
+
 - `manifest.mbt`: JSON dependency manifest parsing with validation of requirements, release versions, dependency ranges, duplicate packages and duplicate versions. `resolve_manifest` validates then solves in one call. `src/cmd_resolve` accepts a `manifest <json>` argument. Ten test groups bring the total to 63. Public functions: 61.
 
 ### Added
