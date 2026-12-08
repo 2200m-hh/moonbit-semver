@@ -2,6 +2,16 @@
 
 本文件记录开发过程说明。推送到 GitHub 后，建议把其中的待办项转为 Issues，并补充 PR 描述与 review 记录。
 
+## 2026-12-08 十二月定位调整
+
+1. 复盘十一月驳回理由：`moonsver` 已覆盖严格 SemVer、任意精度、range 匹配与 bump，本项目缺少可分离的净贡献。
+2. 与 `moonsver` README/源码逐项对比，确认它没有 range 交集、包含、重叠、解释，也没有 resolver/audit 组合。
+3. 重新定位为“版本约束代数与依赖冲突解释”；SemVer 解析降为基础设施，不重复四种 range 语法。
+4. 新增 `algebra.mbt`：comparator group → 区间，`intersect` / `overlaps` / `subset` / `equivalent` / `is_empty_range` / `explain`。
+5. 新增 `cmd_algebra`：四条命令，退出码 0/1/2。
+6. `resolve_detailed` 在最小冲突集后追加 `range algebra:`，指出具体不相容的区间。
+7. 新增 9 组测试，累计 91/91；有效非测试源码 2,650 行（原始 3,159 行）。
+
 ## 2026-11-25
 
 1. 调研赛事官网，确认验收标准：MoonBit 为主、仓库公开、可运行、有测试、开源合规、AI 可解释。

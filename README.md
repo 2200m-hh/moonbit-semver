@@ -1,172 +1,166 @@
 # moonbit-semver
 
-一个用 MoonBit 编写、零第三方依赖的 Semantic Versioning 2.0.0 解析与比较库。
+MoonBit 的**版本约束代数与依赖冲突解释**工具，内置一个无第三方依赖的 SemVer 2.0.0 核心。
 
-该项目为 2026 MoonBit 国产基础软件生态开源大赛 · 十一月黑客松而做，目标是提供一个边界清晰、可测试、可维护的小而实的基础组件。
+> 十二月赛定位：这不是「又一个 SemVer 解析器」。`moonsver` 已经覆盖标准解析、任意精度、四种 range 语法与 bump；本项目把解析当作基础设施，新增的是 **range 代数、冲突最小集、约束解释、发布审计与锁文件校验**。
 
-## 功能
+## 为什么做
 
-- 严格解析 `MAJOR.MINOR.PATCH[-PRERELEASE][+BUILD]`。
-- 校验数字标识符无前导零，预发布标识符字符集合法。
-- 按 SemVer 2.0.0 规则比较优先级：主版本/次版本/修订号逐项比较，预发布版本低于正式版本，数字标识符按数值比较，字母数字标识符按字典序比较。
-- 保留 build metadata，但按规范在比较时忽略它。
-- 数字分量用规范化字符串存储，任意长度都不溢出（SemVer 对数字无大小上限）。
-- 提供可传参的 CLI demo、依赖求解演示、JSON 清单解析、发布门禁演示、82 组测试（主库 75 + 下游样例 7）与 GitHub Actions CI，并附带一个可运行的 `examples/ci-gate` 下游项目样例。
-- 提供发布兼容性与多约束审计模块：变更分级、breaking 判定、批量版本报告与多范围交集筛选。
+一个依赖图里通常不止一条版本约束。真正难回答的不是「1.9.0 是否满足 `^1.2.3`」，而是：
 
-## 目录结构
+- `^1.2.3` 和 `>=1.5.0` 有没有交集？
+- `^1.2.3` 和 `^2.0.0` 为什么冲突？
+- `^1.2.3` 是否被 `>=1.0.0` 包含？
+- 冲突报告里的两条声明，具体是哪两段区间不相容？
 
-```
-moonbit-semver/
-├── moon.mod                  # 模块配置
-├── moon.work                 # workspace：主库 + examples/ci-gate
-├── README.md                 # 项目说明
-├── PROJECT_PROPOSAL.md       # 报名用一页项目说明
-├── AI_USAGE.md               # AI 使用说明（赛事验收项）
-├── CHANGELOG.md
-├── CONTRIBUTING.md
-├── DEVELOPMENT_LOG.md        # 开发过程记录
-├── SUBMISSION_INFO.md        # 报名与领奖操作卡
-├── LICENSE                   # MIT
-├── src/
-│   ├── moon.pkg              # 库包
-│   ├── version.mbt           # 核心解析与比较
-│   ├── range.mbt             # 版本范围表达式
-│   ├── bump.mbt              # 版本递增与元数据变换
-│   ├── inspect.mbt           # 版本集合排序、筛选与分组
-│   ├── format.mbt            # 构造与渲染
-│   ├── audit.mbt             # 发布兼容性与多约束审计
-│   ├── resolve.mbt           # 传递依赖求解、冲突最小集与锁文件渲染
-│   ├── manifest.mbt          # JSON 清单解析与校验
-│   ├── policy.mbt            # 可配置发版门禁策略
-│   ├── verify.mbt            # 锁文件与清单一致性校验
-│   ├── version_test.mbt      # 核心测试
-│   ├── spec_test.mbt         # 规范一致性测试
-│   ├── extensions_test.mbt   # 扩展模块测试
-│   ├── audit_test.mbt        # 审计模块测试
-│   ├── resolve_test.mbt      # 依赖求解测试
-│   ├── manifest_test.mbt     # JSON 清单测试
-│   ├── policy_test.mbt       # 发版门禁测试
-│   ├── verify_test.mbt       # 锁文件校验测试
-│   ├── cmd_resolve/
-│   │   └── main.mbt          # 求解器演示（成功 / 冲突两种场景）
-│   ├── cmd_gate/
-│   │   └── main.mbt          # 门禁演示（策略 / 锁文件校验）
-│   └── cmd/
-│       ├── moon.pkg          # 可执行 CLI
-│       └── main.mbt
-examples/
-└── ci-gate/                  # 下游项目样例（独立模块，workspace 成员）
-    ├── moon.mod
-    ├── manifest.json
-    ├── lockfile.txt
-    ├── ci.sh
-    └── src/
-        ├── main.mbt          # solve / check / policy / all
-        └── gate/             # 门禁逻辑 + 7 组测试
-└── .github/
-    ├── ISSUE_TEMPLATE/
-    │   ├── bug_report.md
-    │   └── feature_request.md
-    └── workflows/
-        └── ci.yml
-```
+SemVer 解析器能回答第一层；约束代数回答后三层。
 
-## 本地验证
+## 新增能力（与 `moonsver` 的边界）
 
-安装 MoonBit 工具链后，在项目根目录执行：
+| 能力 | `moonsver` | 本项目 |
+|---|---|---|
+| 严格解析、优先级、build metadata | ✅ | ✅（作为基础设施） |
+| npm/Cargo/Ruby/strict 四种 range 语法 | ✅ | ❌ 不重复实现 |
+| `satisfies` / `max_satisfying` / `min_satisfying` | ✅ | ✅ |
+| `intersect(r1, r2)` 区间交集 | ❌ | ✅ |
+| `overlaps(r1, r2)` 冲突检测 | ❌ | ✅ |
+| `subset(r1, r2)` 包含判断 | ❌ | ✅（多段并集为保守判断） |
+| `explain(r1, r2)` 冲突解释 | ❌ | ✅ |
+| resolver 最小冲突集 + 代数解释 | ❌ | ✅ |
+| 发布审计 / 策略门禁 / 锁文件校验 | ❌ | ✅ |
+
+## 快速开始
 
 ```bash
-moon check                 # 类型检查
-moon test --target js      # 运行测试（82 passed，含 ci-gate 样例 7 组）
-moon run src/cmd --target js
-moon run src/cmd --target js -- 1.0.0-beta.2 1.0.0-beta.11
-moon run src/cmd_resolve --target js            # 打印可复现锁文件
-moon run src/cmd_resolve --target js -- conflict # 打印冲突最小集
-moon run src/cmd_resolve --target js -- manifest '<json>' # 读取 JSON 清单求解
-moon run src/cmd_gate --target js            # 打印发布门禁报告
-moon run src/cmd_gate --target js -- verify  # 校验锁文件与清单
+moon check --deny-warn
+moon test --target js --deny-warn
+
+# 两个约束的交集
+moon run src/cmd_algebra --target js -- intersect "^1.2.3" ">=1.5.0"
+# >=1.5.0 <2.0.0
+
+# 冲突检测
+moon run src/cmd_algebra --target js -- overlaps "^1.2.3" "^2.0.0"
+# false（exit 1）
+
+# 包含判断
+moon run src/cmd_algebra --target js -- subset "^1.2.3" ">=1.0.0"
+# true
+
+# 解释
+moon run src/cmd_algebra --target js -- explain "^1.2.3" "^2.0.0"
+# disjoint: >=1.2.3 <2.0.0  ∩  >=2.0.0 <3.0.0 = empty
 ```
 
-> 说明：在部分受限环境中 Wasm 测试运行器可能缺少运行库，此时用 `--target js` 走 Node.js 后端即可正常执行；这不改变代码本身。
+依赖求解与冲突报告：
 
-CLI 支持两个位置参数，缺省时演示 `1.0.0-alpha < 1.0.0`；也支持 `--help` 与 `--version`。`src/cmd_resolve` 是独立的求解器演示：默认场景输出按包名排序的锁文件，`conflict` 场景输出最小冲突声明集；`src/cmd_gate` 演示发版门禁：默认输出策略判定报告，`verify` 校验锁文件，`bad` 展示失败门禁（退出码 1）。
-
-预期输出：
-
-```
-1.0.0-alpha  <  1.0.0
-1.0.0-beta.2  <  1.0.0-beta.11
+```bash
+moon run src/cmd_resolve --target js
+moon run src/cmd_resolve --target js -- conflict
+moon run src/cmd_resolve --target js -- manifest '<json>'
 ```
 
-## API 示例
+`conflict` 现在会多出一段 `range algebra:`，直接指出哪两条声明不相容：
 
-```moonbit
-let v = @moonbit-semver.parse("1.0.0-alpha.1+build.5").unwrap()
-println(@moonbit-semver.to_string(v))
-
-let a = @moonbit-semver.parse("1.0.0-beta.2").unwrap()
-let b = @moonbit-semver.parse("1.0.0-beta.11").unwrap()
-println(@moonbit-semver.compare(a, b)) // -1
-
-println(@moonbit-semver.is_valid("1.0.0+01")) // true
-println(@moonbit-semver.compare_text("1.0.0-alpha", "1.0.0")) // Ok(-1)
-
-let range = @moonbit-semver.parse_range(">=1.2.0 <2.0.0").unwrap()
-println(@moonbit-semver.satisfies(range, @moonbit-semver.parse("1.9.0").unwrap())) // true
+```text
+no selection satisfies all requirements; conflicting declarations:
+- web-framework >=2.0.0
+- web-framework <2.0.0
+range algebra:
+  - disjoint: >=2.0.0  ∩  <2.0.0 = empty
 ```
 
-核心 API：
+## API
+
+### SemVer 核心
 
 | 函数 | 说明 |
-| --- | --- |
-| `parse(String) -> Result[Version, String]` | 解析版本字符串，失败时返回可读错误 |
-| `compare(Version, Version) -> Int` | 返回 `-1 / 0 / 1`，分别表示小于/等于/大于 |
-| `to_string(Version) -> String` | 输出规范化版本字符串 |
-| `is_valid(String) -> Bool` | 快速判断输入是否为合法 SemVer 2.0.0 |
-| `compare_text(String, String) -> Result[Int, String]` | 直接比较字符串，错误会标明是哪一侧非法 |
+|---|---|
+| `parse(String) -> Result[Version, String]` | 严格解析，失败返回可读错误 |
+| `compare(Version, Version) -> Int` | `-1 / 0 / 1`，忽略 build metadata |
+| `to_string(Version) -> String` | 规范化输出 |
+| `is_valid(String) -> Bool` | 快速合法性判断 |
+| `compare_text(String, String) -> Result[Int, String]` | 字符串直接比较 |
 
-其余公开 API 覆盖八类扩展能力：范围解析与匹配（`parse_range` / `satisfies` / `satisfies_text` / `range_to_string` / `range_group_count`）、版本递增与元数据变换（`bump_major` / `bump_minor` / `bump_patch` / `with_prerelease` / `with_build` 等）、版本集合处理（`sort_versions` / `filter_satisfying` / `group_by_core` / `deduplicate` 等）、构造与渲染（`from_components` / `to_json` / `to_slug` / `format_table` 等）、发布审计（`classify_change` / `is_breaking` / `breaking_reason` / `change_report` / `excluded_by_text` / `satisfies_all_text` / `find_compatible_text`）、传递依赖版本求解（`resolve` / `resolve_detailed` / `format_lockfile`）、JSON 清单解析（`parse_manifest` / `resolve_manifest`）、可配置门禁与锁文件校验（`default_policy` / `strict_policy` / `parse_policy` / `evaluate_change` / `evaluate_series` / `all_allowed` / `format_policy_report` / `parse_lockfile` / `verify_lockfile` / `verify_lockfile_ok` / `format_verify_report`）。合计 72 个公开函数。
+### Range
 
-数据类型：
+| 函数 | 说明 |
+|---|---|
+| `parse_range(String) -> Result[Range, String]` | 常用比较形式、`^`、`~`、通配符、连字符、`\|\|` |
+| `satisfies(Range, Version) -> Bool` | 单版本匹配 |
+| `range_to_string(Range) -> String` | 规范化 comparator 形式 |
 
-```moonbit
-#derive(Eq, Debug)
-pub(all) struct Version {
-  major : String
-  minor : String
-  patch : String
-  pre : Array[String]
-  build : Array[String]
-}
+### 约束代数（新增）
+
+| 函数 | 说明 |
+|---|---|
+| `intersect(Range, Range) -> Range` | 两个 range 的交集；不相交返回空 range |
+| `overlaps(Range, Range) -> Bool` | 是否存在同时满足两者的版本 |
+| `subset(Range, Range) -> Bool` | 左边是否被右边包含；多段并集为保守判断 |
+| `equivalent(Range, Range) -> Bool` | 双向包含 |
+| `is_empty_range(Range) -> Bool` | 是否为空 |
+| `algebra_to_string(Range) -> String` | `empty` / `*` / comparator 形式 |
+| `explain(Range, Range) -> String` | `overlap: ...` 或 `disjoint: ... = empty` |
+
+### 依赖工具
+
+| 函数 | 说明 |
+|---|---|
+| `resolve` / `resolve_detailed` | 传递依赖求解；失败时返回最小冲突集 + 代数解释 |
+| `format_lockfile` | 按包名排序的可复现锁文件 |
+| `classify_change` / `is_breaking` / `change_report` | 发布兼容性审计 |
+| `parse_manifest` / `resolve_manifest` | JSON 清单解析与求解 |
+| `parse_policy` / `evaluate_change` / `evaluate_series` | 可配置发版门禁 |
+| `parse_lockfile` / `verify_lockfile` | 锁文件与清单一致性校验 |
+
+## 项目结构
+
+```text
+moonbit-semver/
+├── src/
+│   ├── version.mbt        # SemVer 解析与比较（基础设施）
+│   ├── range.mbt          # range 解析与匹配
+│   ├── algebra.mbt        # 区间归一化、交集、重叠、包含、解释
+│   ├── resolve.mbt        # 传递依赖求解 + 最小冲突集 + 代数提示
+│   ├── audit.mbt          # 变更分级与多约束审计
+│   ├── manifest.mbt       # JSON 清单
+│   ├── policy.mbt         # 发版门禁
+│   ├── verify.mbt         # 锁文件校验
+│   ├── cmd/               # 版本比较 CLI
+│   ├── cmd_algebra/       # 约束代数 CLI
+│   ├── cmd_resolve/       # 求解器 / 冲突报告 CLI
+│   └── cmd_gate/          # 门禁 / 锁文件校验 CLI
+├── examples/ci-gate/      # 下游 CI 消费者样例
+└── .github/workflows/ci.yml
 ```
 
-`Version` 派生了 `Eq` 和 `Debug`，可直接比较与打印。注意两种「相等」的区别：
+## 验证
 
-- `v1 == v2` 是结构相等，build metadata 也参与比较；
-- `compare(v1, v2) == 0` 是 SemVer 优先级相等，按规范忽略 build metadata。
+```bash
+moon check --deny-warn
+moon test --target js --deny-warn
+```
 
-例如 `1.0.0+build.1` 与 `1.0.0+build.2` 优先级相等（`compare` 返回 `0`），但结构不相等（`==` 返回 `false`）。
+当前结果：
 
-ASCII 排序不依赖 MoonBit 内置的字符串比较运算符：标识符按码点逐位比较。这是为了严格满足规范第 11 条，同时避免不同后端实现差异。
+- **91/91 测试通过**（主库 + `ci-gate` 样例）。
+- 有效非测试源码 **2,650 行**（原始 3,159 行；含注释/空行）。
+- `moon check --deny-warn`、CI 全绿。
 
 ## 边界与非目标
 
-- 版本范围仅支持常用比较形式（`>=` / `<` / `^` / `~` / 通配符 / 连字符 / `||`），不实现完整包管理器语义。
-- 不实现版本排序的网络分发或包管理逻辑。
-- 不引入任何第三方依赖，保证可审计和可复现。
+- **不做完整包管理器**：没有 registry、网络下载、自动升级；`resolve` 只针对调用方提供的内存 catalog。
+- **不重复 `moonsver` 的四种 range 语法**：本项目支持常用 comparator/caret/tilde/wildcard/hyphen/`||`，不实现 npm/Cargo/Ruby 的全部语法差异。
+- **`subset` 对多段并集是保守判断**：不会把不包含误判为包含；但可能把「被多段并集覆盖」判为 false。
+- **不做 GUI/渲染器**。
+- 没有性能基准，不声称吞吐/内存优于其他实现。
 
-## 开源与 AI 使用
+## 与旧版的关系
 
-- 许可证：MIT，见 `LICENSE`。
-- AI 参与方式与目标、路径、质量责任划分见 `AI_USAGE.md`。
-- 本项目为原创实现，未移植其他语言代码，未复制第三方实现。
+仓库保留了十月/十一月赛的 SemVer 核心、resolver、audit、policy、verify 代码；十二月新增 `algebra.mbt`、`cmd_algebra`、resolver 代数提示与对应测试。旧代码不是本期新增，申报时只把新增部分算作本期贡献。
 
-## 提交前清单（给参赛者）
+## 许可证与 AI
 
-1. 已为本仓库填入 GitHub ID `2200m-hh`：`moon.mod` 的 `name` / `repository` 与 `src/cmd/moon.pkg` 的 import 均已同步。若你把本项目复制到别的账号下，需要同步改这三处并重跑 `moon check`。
-2. 在 GitHub 新建公开仓库 `moonbit-semver`，把本地仓库推送上去。
-3. 在 GitHub 上创建 2 个 Issue（一个 bug 报告、一个功能建议）和 1 个真实 Pull Request（例如补充测试用例），保留 review 与合并记录。
-4. 按赛事官网飞书表单报名，填入公开仓库地址与 `PROJECT_PROPOSAL.md`。
-5. 加入赛事微信群并把群昵称改为你的 GitHub ID（影响奖金发放）。
-6. 完整规则核对见 `E:\WorkBuddy\COMPLIANCE_CHECK.md`；不要一稿多投，不要用他人作品。
+- MIT。
+- AI 参与范围、人工责任与修正记录见 `AI_USAGE.md`。
+- 本项目为原创实现，未复制第三方代码；`moonsver` 仅作为生态对照与边界说明。

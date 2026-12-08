@@ -1,73 +1,72 @@
-# 一页项目说明：moonbit-semver
+# 项目说明：moonbit-semver
 
-## 1. 真实需求
+> 工作稿：项目定位与技术说明，不是可直接提交的申报正文。若报名表要求「不要使用 AI 编写」，请本人改写后再提交。
 
-MoonBit 生态在分发工具链、包和示例时，需要一个可靠、无依赖、易审计的版本号解析与比较组件。直接照搬其他语言的 SemVer 库会带来额外依赖和语义偏差；本项目用 MoonBit 原生实现一个边界清晰的 SemVer 2.0.0 子集，作为可复用的基础组件。
+## 1. 一句话
 
-## 2. 目标
+在 MoonBit 里做**版本约束代数与依赖冲突解释**：不只判断「一个版本是否满足一个范围」，而是回答「两个范围有没有交集、为什么冲突、谁包含谁」。
 
-在 11 月赛季内交付一个可运行、可测试、可维护的 MoonBit 库：
+## 2. 真实需求
 
-- 严格解析 `MAJOR.MINOR.PATCH[-PRERELEASE][+BUILD]`；
-- 校验前导零、非法字符与空标识符；
-- 按 SemVer 2.0.0 正确比较优先级，build metadata 不参与比较；
-- 提供 README、API 说明、82 组测试（主库 75 + ci-gate 样例 7）与可传参 CLI demo。
-- 提供可配置发版门禁与锁文件一致性校验：按策略逐条判定版本变更，并一次性报告锁文件与清单的所有不一致。
-- 支持从 JSON 清单读取根需求与发布目录，先校验再求解，可用于 CI 门禁。
-- 求解失败时输出最小冲突声明集，并可按包名排序渲染为可复现锁文件。
-- 提供发布兼容性审计：变更分级、breaking 判定、版本清单报告与多约束交集筛选。
-- 提供传递依赖版本求解：按需求与发布元数据选择版本，支持回溯与循环依赖。
+依赖图里通常同时存在多条版本约束。开发者真正需要的是：
 
-## 3. 非目标
+- `^1.2.3` 与 `>=1.5.0` 是否相容？
+- `^1.2.3` 与 `^2.0.0` 为什么冲突？
+- `^1.2.3` 是否被 `>=1.0.0` 包含？
+- 冲突报告能否直接指出不相容的两段区间，而不是只说「求解失败」？
 
-- 不实现完整的包管理器语义（依赖解析、自动升级与网络分发）。
-- 不实现包管理、网络分发或自动升级逻辑。
-- 不引入第三方依赖。
+单版本 `satisfies` 回答不了这些问题；约束代数可以。
 
-## 4. 交付物
+## 3. 与 `moonsver` 的边界
 
-| 交付物 | 位置 |
-| --- | --- |
-| 核心库 | `src/version.mbt` |
-| 扩展模块 | `src/range.mbt`、`src/bump.mbt`、`src/inspect.mbt`、`src/format.mbt` |
-| 工具链模块 | `src/audit.mbt`、`src/resolve.mbt`、`src/manifest.mbt`、`src/policy.mbt`、`src/verify.mbt` |
-| 测试 | `src/version_test.mbt`、`src/spec_test.mbt`、`src/extensions_test.mbt` |
-| 工具链测试 | `src/audit_test.mbt`、`src/resolve_test.mbt`、`src/manifest_test.mbt`、`src/policy_test.mbt`、`src/verify_test.mbt` |
-| 可传参 CLI | `src/cmd/main.mbt` |
-| 求解器 / 门禁 CLI | `src/cmd_resolve/main.mbt`、`src/cmd_gate/main.mbt` |
-| CI 工作流 | `.github/workflows/ci.yml` |
-| 开发日志 | `DEVELOPMENT_LOG.md` |
-| 项目说明 | `README.md` |
-| AI 使用说明 | `AI_USAGE.md` |
-| 许可证 | `LICENSE` |
-| 变更记录 | `CHANGELOG.md` |
+`moonsver` 已经覆盖标准 SemVer 解析、任意精度、npm/Cargo/Ruby/strict 四种 range 语法、bump 与 JSON。本项目**不重复**这些：
 
-## 5. 验证方式
+- 保留自己的 SemVer 核心作为基础设施；
+- 不实现第二套四种 range 语法；
+- 新增 `moonsver` 没有的 range 代数、冲突解释、resolver/audit 组合。
+
+## 4. 本期新增
+
+| 模块 | 内容 |
+|---|---|
+| `src/algebra.mbt` | comparator group 归一化为区间；`intersect` / `overlaps` / `subset` / `equivalent` / `is_empty_range` / `explain` |
+| `src/cmd_algebra/` | `intersect` / `overlaps` / `subset` / `explain` 四条 CLI；空/假退出 1，参数错误退出 2 |
+| `src/resolve.mbt` | `resolve_detailed` 的最小冲突集后追加 `range algebra:`，指出哪两条声明不相容 |
+| `src/algebra_test.mbt` | 9 组代数测试：交集、开闭边界、`*`、exact pin、disjoint、subset、equivalent、explain |
+
+本期新增约 **325 有效行**；旧版 SemVer 核心、resolver、audit、policy、verify 代码不计入本期新增。
+
+## 5. 验证
 
 ```bash
-moon check
-moon test --target js
-moon run src/cmd --target js -- 1.0.0-beta.2 1.0.0-beta.11
+moon check --deny-warn
+moon test --target js --deny-warn
+moon run src/cmd_algebra --target js -- intersect "^1.2.3" ">=1.5.0"
+moon run src/cmd_algebra --target js -- overlaps "^1.2.3" "^2.0.0"
+moon run src/cmd_resolve --target js -- conflict
 ```
 
-当前结果：类型检查 0 错误，测试 82/82 通过（含下游 ci-gate 样例 7 组），CLI、门禁与 ci-gate 样例输出符合 SemVer 规则。
+当前结果：
 
-## 6. 技术要点
+- **91/91 测试通过**；
+- 有效非测试源码 **2,650 行**（原始 3,159 行）；
+- 输出示例：`>=1.5.0 <2.0.0`；`false`；`disjoint: >=2.0.0 ∩ <2.0.0 = empty`。
 
-- 用字符遍历和 `unsafe_substring` 自行实现切分，避免任何外部依赖。
-- 预发布优先级按规范分三种情况：数字 vs 数字按整数比较；数字 vs 非数字时数字更低；非数字 vs 非数字按字典序比较。
-- 较短的预发布标识符序列在前缀相同时优先级更低。
-- 构建元数据保留在 `Version.build` 中，但 `compare` 完全忽略它。
+## 6. 非目标与限制
 
-## 7. AI 使用说明
+- 不做 registry、网络下载、自动升级；resolver 只针对调用方提供的内存 catalog。
+- 不实现 npm/Cargo/Ruby 的全部 range 语法差异。
+- `subset` 对多段并集是保守判断：不会误判为包含，但可能把「被多段并集覆盖」判为 false。
+- 不做 GUI/渲染器；没有性能基准。
 
-AI 参与了代码生成、接口设计、测试用例编写和文档撰写。参赛者需要在提交前逐项复核：解析规则是否符合 SemVer 2.0.0、边界条件是否覆盖、错误信息是否可读、许可证是否合规。详细记录见 `AI_USAGE.md`。
+## 7. 原创、许可证与 AI
 
-## 8. 时间表
+- 原创 MoonBit 实现；未复制第三方代码。
+- MIT 许可证。
+- AI 参与代码草稿、测试与文档；目标、边界、测试断言与发布决定由参赛者负责，详见 `AI_USAGE.md`。
 
-| 阶段 | 时间 | 内容 |
-| --- | --- | --- |
-| 选题与规则调研 | 第 1 天 | 确认赛事要求、SemVer 规范边界 |
-| 实现与测试 | 第 2 天 | 完成解析、比较、测试与 demo |
-| 文档与开源合规 | 第 3 天 | README、AI 说明、许可证、提交记录 |
-| 报名与提交 | 第 4 天 | 推送公开仓库、填写飞书报名表、入群 |
+## 8. 链接
+
+- 仓库：https://github.com/2200m-hh/moonbit-semver
+- 约束代数 CLI：`src/cmd_algebra/main.mbt`
+- 证据：`moon test` 91/91；`moon check --deny-warn`；CI 工作流。

@@ -1,7 +1,13 @@
 name = "2200m-hh/moonbit-semver"
+
 version = "0.1.0"
+
 source = "src"
+
 license = "MIT"
-description = "A dependency-free SemVer 2.0.0 parser and comparator written in MoonBit"
+
+description = "Version constraint algebra and dependency conflict explanation for MoonBit, with a SemVer core"
+
 repository = "https://github.com/2200m-hh/moonbit-semver"
-keywords = ["semver", "version", "parser", "utility"]
+
+keywords = [ "semver", "version", "range", "constraint", "resolver", "utility" ]

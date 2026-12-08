@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/).
 
 ### Added
 
+- `algebra.mbt`: range algebra over the existing comparator ranges — `intersect`, `overlaps`, `subset`, `equivalent`, `is_empty_range`, `algebra_to_string` and `explain`. Handles open/closed bounds, exact pins, `*`, disjoint majors and canonical rendering.
+- `cmd_algebra`: CLI for `intersect` / `overlaps` / `subset` / `explain` with CI-friendly exit codes (0 true/non-empty, 1 false/empty, 2 usage/parse error).
+- `resolve_detailed` now appends a `range algebra:` section to the minimal conflict report, naming the pairwise disjoint requirements instead of only saying "no selection".
+- Nine algebra tests, bringing the suite to 91. Non-test effective lines: 2,650 (raw 3,159).
+
 - `examples/ci-gate`: a runnable downstream consumer module that composes `resolve_manifest`, `format_lockfile`, `verify_lockfile` and the release policy into a CI gate (`solve` / `check` / `policy` / `all`). It ships a committed manifest and lockfile, a bash CI wrapper, and seven tests that assert the gate fails on stale lockfiles, out-of-catalog versions, major bumps and downgrades. Wired into GitHub Actions. Non-test effective lines reach 2504; total tests reach 82.
 
 - `policy.mbt` and `verify.mbt`: configurable release gating and lockfile/manifest consistency checks. `parse_policy` reads a line-oriented boolean config; `evaluate_change` and `evaluate_series` produce PASS/FAIL decisions with reasons. `parse_lockfile` accepts deterministic lockfile text and `verify_lockfile` reports unknown packages, stale versions, unsatisfied requirements, missing dependencies and unreachable entries in one pass. `src/cmd_gate` demos both successful paths in CI. Twelve test groups bring the total to 75. Public functions: 72.
