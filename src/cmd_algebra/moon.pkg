@@ -1,0 +1,6 @@
+pkgtype(kind: "executable")
+
+import {
+  "2200m-hh/moonbit-semver" @semver,
+  "moonbitlang/core/env",
+}
