@@ -101,6 +101,8 @@ test "detailed resolver shrinks the conflict to the necessary declarations" {
       assert_eq(report.requirements[0], "a >=1.0.0")
       assert_eq(report.requirements[1], "a <1.0.0")
       assert_true(report.reason.contains("conflicting declarations"))
+      assert_true(report.reason.contains("range algebra"))
+      assert_true(report.reason.contains("disjoint"))
     }
   }
 }

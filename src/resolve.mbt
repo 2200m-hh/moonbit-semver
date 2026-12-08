@@ -245,9 +245,43 @@ pub fn resolve_detailed(
       }
       let reason = "no selection satisfies all requirements; conflicting declarations:\n"
       let detail = join_lines(core)
-      Err(ConflictReport::{ requirements: core, reason: reason + detail })
+      let hints = algebra_hints(core)
+      let suffix = if hints == "" {
+        ""
+      } else {
+        "\nrange algebra:\n" + hints
+      }
+      Err(ConflictReport::{ requirements: core, reason: reason + detail + suffix })
     }
   }
+}
+
+// Explain pairwise disjoint requirements inside the minimal core. The
+// resolver still owns the graph search; algebra only supplies the "why".
+fn algebra_hints(core : Array[String]) -> String {
+  let mut out = ""
+  for left_index = 0; left_index < core.length(); left_index = left_index + 1 {
+    for right_index = left_index + 1; right_index < core.length(); right_index = right_index + 1 {
+      let left = core[left_index]
+      let right = core[right_index]
+      match (parse_requirement(left), parse_requirement(right)) {
+        (Ok((left_name, left_range)), Ok((right_name, right_range))) => {
+          if left_name == right_name {
+            match (parse_range(left_range), parse_range(right_range)) {
+              (Ok(a), Ok(b)) => {
+                if !overlaps(a, b) {
+                  out = out + "  - " + explain(a, b) + "\n"
+                }
+              }
+              _ => ()
+            }
+          }
+        }
+        _ => ()
+      }
+    }
+  }
+  out
 }
 
 fn join_lines(lines : Array[String]) -> String {

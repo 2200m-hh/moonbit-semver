@@ -26,6 +26,12 @@ jobs:
       - name: Run CLI demo
         run: moon run src/cmd --target js -- 1.0.0-beta.2 1.0.0-beta.11
 
+      - name: Run range algebra demo
+        run: |
+          moon run src/cmd_algebra --target js -- intersect "^1.2.3" ">=1.5.0"
+          moon run src/cmd_algebra --target js -- subset "^1.2.3" ">=1.0.0"
+          moon run src/cmd_algebra --target js -- explain "^1.2.3" "^2.0.0"
+
       - name: Run resolver demo
         run: |
           moon run src/cmd_resolve --target js
