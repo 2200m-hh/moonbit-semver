@@ -37,7 +37,7 @@ moon test --target js --deny-warn
 
 # 两个约束的交集
 moon run src/cmd_algebra --target js -- intersect "^1.2.3" ">=1.5.0"
-# >=1.5.0 <2.0.0
+# >=1.5.0 <2.0.0-0
 
 # 冲突检测
 moon run src/cmd_algebra --target js -- overlaps "^1.2.3" "^2.0.0"
@@ -49,7 +49,7 @@ moon run src/cmd_algebra --target js -- subset "^1.2.3" ">=1.0.0"
 
 # 解释
 moon run src/cmd_algebra --target js -- explain "^1.2.3" "^2.0.0"
-# disjoint: >=1.2.3 <2.0.0  ∩  >=2.0.0 <3.0.0 = empty
+# disjoint: >=1.2.3 <2.0.0-0  ∩  >=2.0.0 <3.0.0-0 = empty
 ```
 
 依赖求解与冲突报告：
@@ -143,8 +143,8 @@ moon test --target js --deny-warn
 
 当前结果：
 
-- **91/91 测试通过**（主库 + `ci-gate` 样例）。
-- 有效非测试源码 **2,650 行**（原始 3,159 行；含注释/空行）。
+- **97/97 测试通过**（主库 + `ci-gate` 样例）。
+- 有效非测试源码 **2,759 行**（原始 3,296 行；含注释/空行）。
 - `moon check --deny-warn`、CI 全绿。
 
 ## 边界与非目标

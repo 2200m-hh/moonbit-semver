@@ -138,6 +138,45 @@ fn make_core(major : String, minor : String, patch : String) -> Version {
   Version::{ major: major, minor: minor, patch: patch, pre: [], build: [] }
 }
 
+// The `-0` prerelease is the conventional excluded upper sentinel: it sorts
+// below every prerelease of the same core, so `<1.3.0-0` excludes 1.3.0-alpha
+// while `<1.3.0` would include it.
+fn make_upper(major : String, minor : String, patch : String) -> Version {
+  let pre : Array[String] = []
+  pre.push("0")
+  Version::{ major: major, minor: minor, patch: patch, pre, build: [] }
+}
+
+fn parts_of_version(version : Version) -> Array[String] {
+  let parts : Array[String] = []
+  parts.push(version.major)
+  parts.push(version.minor)
+  parts.push(version.patch)
+  parts
+}
+
+// The first version after the series named by a partial version.
+// "1" -> 2.0.0, "1.2" -> 1.3.0, "1.2.x" -> 1.3.0, "1.x" -> 2.0.0.
+fn next_series_start(parts : Array[String], raw : Array[String]) -> Version {
+  if raw.length() <= 1 || (raw.length() >= 2 && is_wildcard(raw[1])) {
+    make_core(increment_decimal(parts[0]), "0", "0")
+  } else if raw.length() == 2 || (raw.length() >= 3 && is_wildcard(raw[2])) {
+    make_core(parts[0], increment_decimal(parts[1]), "0")
+  } else {
+    make_core(parts[0], parts[1], increment_decimal(parts[2]))
+  }
+}
+
+fn next_series_upper(parts : Array[String], raw : Array[String]) -> Version {
+  if raw.length() <= 1 || (raw.length() >= 2 && is_wildcard(raw[1])) {
+    make_upper(increment_decimal(parts[0]), "0", "0")
+  } else if raw.length() == 2 || (raw.length() >= 3 && is_wildcard(raw[2])) {
+    make_upper(parts[0], increment_decimal(parts[1]), "0")
+  } else {
+    make_upper(parts[0], parts[1], increment_decimal(parts[2]))
+  }
+}
+
 // Parse one to three dot-separated components. Missing or wildcard
 // components become "0" so that partial versions can be expanded into a
 // concrete lower bound later.
@@ -191,29 +230,61 @@ fn comparator(op : String, version : Version) -> Comparator {
 }
 
 fn explicit_comparator(op : String, body : String) -> Result[Array[Comparator], String] {
-  let version = match parse(body) {
-    Ok(v) => v
-    Err(_) => match parse_core_components(body) {
-      Ok(parts) => make_core(parts[0], parts[1], parts[2])
-      Err(e) => return Err(e)
+  let raw = split_char(body, '.')
+  let parsed = parse(body)
+  let result : Array[Comparator] = []
+  match parsed {
+    Ok(version) => {
+      // A complete version, including prerelease/build metadata, is used as
+      // written.
+      result.push(comparator(op, version))
+      Ok(result)
+    }
+    Err(_) => {
+      let parts = match parse_core_components(body) {
+        Ok(p) => p
+        Err(e) => return Err(e)
+      }
+      let lower = make_core(parts[0], parts[1], parts[2])
+      let upper = next_series_start(parts, raw)
+      let upper_exclusive = next_series_upper(parts, raw)
+      // Partial versions in a comparator refer to the whole named series:
+      // ">1.2" means ">=1.3.0", "<=1.2" means "<1.3.0", "=1.2" means 1.2.x.
+      match op {
+        ">=" => result.push(comparator(">=", lower))
+        ">" => result.push(comparator(">=", upper))
+        "<" => result.push(comparator("<", make_upper(parts[0], parts[1], parts[2])))
+        "<=" => result.push(comparator("<", upper_exclusive))
+        "=" => {
+          result.push(comparator(">=", lower))
+          result.push(comparator("<", upper_exclusive))
+        }
+        _ => return Err("unknown comparator: " + op)
+      }
+      Ok(result)
     }
   }
-  let single : Array[Comparator] = []
-  single.push(comparator(op, version))
-  Ok(single)
 }
 
-fn caret_range(parts : Array[String]) -> Result[Array[Comparator], String] {
+fn caret_range(
+  parts : Array[String],
+  raw : Array[String],
+  lower : Version,
+) -> Result[Array[Comparator], String] {
   let major = parts[0]
   let minor = parts[1]
-  let patch = parts[2]
-  let lower = make_core(major, minor, patch)
+  // Caret keeps the left-most non-zero component fixed. A bare "^0" therefore
+  // spans 0.x, "^0.0" spans 0.0.x, and only "^0.0.3" stops at 0.0.4.
   let upper = if major != "0" {
-    make_core(increment_decimal(major), "0", "0")
+    make_upper(increment_decimal(major), "0", "0")
+  } else if raw.length() == 1 || (raw.length() >= 2 && is_wildcard(raw[1])) {
+    make_upper("1", "0", "0")
   } else if minor != "0" {
-    make_core("0", increment_decimal(minor), "0")
+    make_upper("0", increment_decimal(minor), "0")
+  } else if raw.length() == 2 || (raw.length() >= 3 && is_wildcard(raw[2])) {
+    make_upper("0", "1", "0")
   } else {
-    make_core("0", "0", increment_decimal(patch))
+    make_upper("0", "0", increment_decimal(parts[2]))
   }
   let result : Array[Comparator] = []
   result.push(comparator(">=", lower))
@@ -221,9 +292,18 @@ fn caret_range(parts : Array[String]) -> Result[Array[Comparator], String] {
   Ok(result)
 }
 
-fn tilde_range(parts : Array[String]) -> Result[Array[Comparator], String] {
-  let lower = make_core(parts[0], parts[1], parts[2])
-  let upper = make_core(parts[0], increment_decimal(parts[1]), "0")
+fn tilde_range(
+  parts : Array[String],
+  raw : Array[String],
+  lower : Version,
+) -> Result[Array[Comparator], String] {
+  // Tilde allows patch changes when a minor is specified, and any minor when
+  // only the major is specified: "~1" is 1.x, "~1.2" is 1.2.x.
+  let upper = if raw.length() == 1 || (raw.length() >= 2 && is_wildcard(raw[1])) {
+    make_upper(increment_decimal(parts[0]), "0", "0")
+  } else {
+    make_upper(parts[0], increment_decimal(parts[1]), "0")
+  }
   let result : Array[Comparator] = []
   result.push(comparator(">=", lower))
   result.push(comparator("<", upper))
@@ -234,27 +314,24 @@ fn plain_range(text : String) -> Result[Array[Comparator], String] {
   if text == "*" || text == "x" || text == "X" {
     return Ok([])
   }
+  // A complete version, including prerelease and build metadata, is an exact
+  // pin. Partial and wildcard versions fall through to range expansion.
+  match parse(text) {
+    Ok(version) => {
+      let single : Array[Comparator] = []
+      single.push(comparator("=", version))
+      return Ok(single)
+    }
+    Err(_) => ()
+  }
   let parts = match parse_core_components(text) {
     Ok(p) => p
     Err(e) => return Err(e)
   }
-  // A complete, prerelease-free version used without an operator is an exact
-  // pin. A partial version is a range over its missing components.
-  if split_char(text, '.').length() == 3 && !text.contains("-") && !text.contains("+") {
-    let single : Array[Comparator] = []
-    single.push(comparator("=", make_core(parts[0], parts[1], parts[2])))
-    return Ok(single)
-  }
   let raw = split_char(text, '.')
-  let segment_count = raw.length()
   // "1.x" must span the whole major series, just like "1": a wildcard minor
   // is not a concrete zero, so the upper bound has to advance the major.
-  let wildcard_minor = segment_count > 1 && is_wildcard(raw[1])
-  let upper = if segment_count == 1 || wildcard_minor {
-    make_core(increment_decimal(parts[0]), "0", "0")
-  } else {
-    make_core(parts[0], increment_decimal(parts[1]), "0")
-  }
+  let upper = next_series_upper(parts, raw)
   let result : Array[Comparator] = []
   result.push(comparator(">=", make_core(parts[0], parts[1], parts[2])))
   result.push(comparator("<", upper))
@@ -297,15 +374,31 @@ fn expand_term(text : String) -> Result[Array[Comparator], String] {
   }
   match op {
     "^" => {
-      match parse_core_components(body) {
-        Ok(parts) => caret_range(parts)
-        Err(e) => Err(e)
+      let raw = split_char(body, '.')
+      match parse(body) {
+        Ok(version) => caret_range(parts_of_version(version), raw, version)
+        Err(_) => {
+          match parse_core_components(body) {
+            Ok(parts) => {
+              caret_range(parts, raw, make_core(parts[0], parts[1], parts[2]))
+            }
+            Err(e) => Err(e)
+          }
+        }
       }
     }
     "~" => {
-      match parse_core_components(body) {
-        Ok(parts) => tilde_range(parts)
-        Err(e) => Err(e)
+      let raw = split_char(body, '.')
+      match parse(body) {
+        Ok(version) => tilde_range(parts_of_version(version), raw, version)
+        Err(_) => {
+          match parse_core_components(body) {
+            Ok(parts) => {
+              tilde_range(parts, raw, make_core(parts[0], parts[1], parts[2]))
+            }
+            Err(e) => Err(e)
+          }
+        }
       }
     }
     "=" | ">" | ">=" | "<" | "<=" => explicit_comparator(op, body)
@@ -322,9 +415,26 @@ fn hyphen_range(left : String, right : String) -> Result[Array[Comparator], Stri
     Ok(v) => v
     Err(e) => return Err(e)
   }
+  let body = if right.has_prefix("v") {
+    right.unsafe_substring(start=1, end=right.length())
+  } else {
+    right
+  }
+  // A partial right endpoint includes the whole named series: "1.2.3 - 2.3"
+  // stops before 2.4.0, while an explicit "2.3.4" is inclusive.
+  let upper_comparator = match parse(body) {
+    Ok(_) => comparator("<=", upper)
+    Err(_) => {
+      let parts = match parse_core_components(body) {
+        Ok(p) => p
+        Err(e) => return Err(e)
+      }
+      comparator("<", next_series_upper(parts, split_char(body, '.')))
+    }
+  }
   let result : Array[Comparator] = []
   result.push(comparator(">=", lower))
-  result.push(comparator("<=", upper))
+  result.push(upper_comparator)
   Ok(result)
 }
 
@@ -381,6 +491,26 @@ fn comparator_matches(c : Comparator, version : Version) -> Bool {
   }
 }
 
+fn same_core_version(a : Version, b : Version) -> Bool {
+  a.major == b.major && a.minor == b.minor && a.patch == b.patch
+}
+
+// npm-style prerelease opt-in: a prerelease version is admitted only when the
+// comparator set contains a comparator on the same major.minor.patch that is
+// itself a prerelease. This keeps `>=1.0.0` from silently accepting betas.
+fn group_allows_prerelease(group : Array[Comparator], version : Version) -> Bool {
+  if version.pre.length() == 0 {
+    return true
+  }
+  let mut allowed = false
+  for c in group {
+    if c.version.pre.length() > 0 && same_core_version(c.version, version) {
+      allowed = true
+    }
+  }
+  allowed
+}
+
 /// Return true when `version` satisfies at least one alternative of `range`.
 pub fn satisfies(range : Range, version : Version) -> Bool {
   for group in range.groups {
@@ -390,7 +520,7 @@ pub fn satisfies(range : Range, version : Version) -> Bool {
         all = false
       }
     }
-    if all {
+    if all && group_allows_prerelease(group, version) {
       return true
     }
   }
@@ -415,6 +545,9 @@ fn comparator_to_string(c : Comparator) -> String {
 }
 
 fn group_to_string(group : Array[Comparator]) -> String {
+  if group.length() == 0 {
+    return "*"
+  }
   let mut out = ""
   for index = 0; index < group.length(); index = index + 1 {
     if index > 0 {

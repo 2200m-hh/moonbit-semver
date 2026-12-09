@@ -25,6 +25,13 @@
 - 不实现第二套四种 range 语法；
 - 新增 `moonsver` 没有的 range 代数、冲突解释、resolver/audit 组合。
 
+| 能力 | `moonsver`（2026-12-06 README/API） | 本项目 |
+|---|---|---|
+| 解析、优先级、四种 range 语法、`satisfies`/min/max | 有 | 有（不宣称原创） |
+| `intersect` / `overlaps` / `subset` / `equivalent` / `explain` | README 未列出 | **新增** |
+| 最小冲突集 + `range algebra:` 诊断 | 无 | **新增** |
+| 发版审计、门禁策略、锁文件校验 | 无 | **新增** |
+
 ## 4. 本期新增
 
 | 模块 | 内容 |
@@ -32,7 +39,7 @@
 | `src/algebra.mbt` | comparator group 归一化为区间；`intersect` / `overlaps` / `subset` / `equivalent` / `is_empty_range` / `explain` |
 | `src/cmd_algebra/` | `intersect` / `overlaps` / `subset` / `explain` 四条 CLI；空/假退出 1，参数错误退出 2 |
 | `src/resolve.mbt` | `resolve_detailed` 的最小冲突集后追加 `range algebra:`，指出哪两条声明不相容 |
-| `src/algebra_test.mbt` | 9 组代数测试：交集、开闭边界、`*`、exact pin、disjoint、subset、equivalent、explain |
+| `src/algebra_test.mbt` | 12 组代数测试：交集、开闭边界、通配符、exact pin、disjoint、subset、equivalent、explain、无界包含 |
 
 本期新增约 **325 有效行**；旧版 SemVer 核心、resolver、audit、policy、verify 代码不计入本期新增。
 
@@ -48,9 +55,15 @@ moon run src/cmd_resolve --target js -- conflict
 
 当前结果：
 
-- **91/91 测试通过**；
-- 有效非测试源码 **2,650 行**（原始 3,159 行）；
-- 输出示例：`>=1.5.0 <2.0.0`；`false`；`disjoint: >=2.0.0 ∩ <2.0.0 = empty`。
+- **97/97 测试通过**；
+- 有效非测试源码 **2,759 行**（原始 3,296 行）；
+- 输出示例：`>=1.5.0 <2.0.0-0`；`false`；`disjoint: >=2.0.0 ∩ <2.0.0 = empty`。
+
+与 npm `semver` 7.7.4 的开发期差分验证（脚本未入库，仅用于校对语义）：
+
+- 30 个 range 规范化用例语义一致；剩余差异只是 `^0` / `^0.0` / `~0` / `~0.0` 省略冗余 `>=0.0.0`、精确预发布打印 `=`、`||` 空格等格式差异；
+- 160 个 `satisfies` 用例 **0 差异**（含预发布 opt-in 规则）；
+- 288 个 `overlaps` / `subset` 组合 **0 差异**。
 
 ## 6. 非目标与限制
 
@@ -69,4 +82,4 @@ moon run src/cmd_resolve --target js -- conflict
 
 - 仓库：https://github.com/2200m-hh/moonbit-semver
 - 约束代数 CLI：`src/cmd_algebra/main.mbt`
-- 证据：`moon test` 91/91；`moon check --deny-warn`；CI 工作流。
+- 证据：`moon test` 97/97；`moon check --deny-warn`；CI 工作流。

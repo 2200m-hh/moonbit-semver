@@ -35,10 +35,10 @@
 ## 5. 质量控制
 
 1. `moon check --deny-warn`：0 错误、0 警告。
-2. `moon test --target js --deny-warn`：91/91 通过。
+2. `moon test --target js --deny-warn`：97/97 通过。
 3. CLI 手测：`intersect` / `overlaps` / `subset` / `explain` 的输出与退出码。
 4. `cmd_resolve -- conflict` 的输出包含 `range algebra:` 与具体 disjoint 区间。
-5. 人工核对 README、项目说明中的数字（91、2,650、3,159）与 `moon test` / 行数脚本一致。
+5. 人工核对 README、项目说明中的数字（97、2,759、3,296）与 `moon test` / 行数脚本一致。
 
 ## 6. 备注
 

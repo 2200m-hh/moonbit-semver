@@ -42,6 +42,29 @@ test "tilde and partial versions" {
   assert_false(fits("1.2.3", "1.2.4"))
 }
 
+test "partial caret, tilde and comparator ranges name a whole series" {
+  assert_eq(@moonbit-semver.range_to_string(ok_range("^0")), ">=0.0.0 <1.0.0-0")
+  assert_eq(@moonbit-semver.range_to_string(ok_range("^0.0")), ">=0.0.0 <0.1.0-0")
+  assert_eq(@moonbit-semver.range_to_string(ok_range("~1")), ">=1.0.0 <2.0.0-0")
+  assert_eq(@moonbit-semver.range_to_string(ok_range(">1.2")), ">=1.3.0")
+  assert_eq(@moonbit-semver.range_to_string(ok_range("<=1.2")), "<1.3.0-0")
+  assert_eq(@moonbit-semver.range_to_string(ok_range("=1.2")), ">=1.2.0 <1.3.0-0")
+  assert_eq(@moonbit-semver.range_to_string(ok_range("1.2.3 - 2.3")), ">=1.2.3 <2.4.0-0")
+}
+
+test "bare prerelease versions are exact pins" {
+  assert_eq(@moonbit-semver.range_to_string(ok_range("1.2.3-beta")), "=1.2.3-beta")
+  assert_true(fits("1.2.3-beta", "1.2.3-beta"))
+  assert_false(fits("1.2.3-beta", "1.2.3-beta.1"))
+}
+
+test "prereleases need an opt-in comparator on the same core" {
+  assert_false(fits(">=1.0.0", "1.5.0-beta"))
+  assert_false(fits("*", "1.2.3-alpha"))
+  assert_true(fits(">=1.2.3-alpha", "1.2.3-beta"))
+  assert_false(fits(">=1.2.3-alpha", "1.2.4-beta"))
+}
+
 test "wildcard, hyphen and alternatives" {
   assert_true(fits("*", "99.0.0"))
   assert_true(fits("1.x", "1.7.0"))

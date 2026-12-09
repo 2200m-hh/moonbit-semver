@@ -127,7 +127,9 @@ fn interval_contains(outer : Interval, inner : Interval) -> Bool {
   }
   let lower_ok = match (outer.lower, inner.lower) {
     (None, _) => true
-    (_, None) => true
+    // An inner range that starts at -infinity is not contained in an outer
+    // range that has a finite lower bound.
+    (Some(_), None) => false
     (Some(a), Some(b)) => {
       let order = compare(a.version, b.version)
       order < 0 || (order == 0 && (a.inclusive || !b.inclusive))
@@ -138,7 +140,9 @@ fn interval_contains(outer : Interval, inner : Interval) -> Bool {
   }
   let upper_ok = match (outer.upper, inner.upper) {
     (None, _) => true
-    (_, None) => true
+    // Likewise, an inner range that extends to +infinity escapes any finite
+    // upper bound of the outer range.
+    (Some(_), None) => false
     (Some(a), Some(b)) => {
       let order = compare(a.version, b.version)
       order > 0 || (order == 0 && (a.inclusive || !b.inclusive))

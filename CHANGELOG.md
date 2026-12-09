@@ -12,7 +12,16 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/).
 - `algebra.mbt`: range algebra over the existing comparator ranges — `intersect`, `overlaps`, `subset`, `equivalent`, `is_empty_range`, `algebra_to_string` and `explain`. Handles open/closed bounds, exact pins, `*`, disjoint majors and canonical rendering.
 - `cmd_algebra`: CLI for `intersect` / `overlaps` / `subset` / `explain` with CI-friendly exit codes (0 true/non-empty, 1 false/empty, 2 usage/parse error).
 - `resolve_detailed` now appends a `range algebra:` section to the minimal conflict report, naming the pairwise disjoint requirements instead of only saying "no selection".
-- Nine algebra tests, bringing the suite to 91. Non-test effective lines: 2,650 (raw 3,159).
+- Twelve algebra tests, bringing the suite to 97. Non-test effective lines: 2,759 (raw 3,296).
+
+### Fixed
+
+- Wildcard and partial ranges now name whole series instead of collapsing to an exact pin: `1.2.x` / `1.2.*` span 1.2, `^0` spans 0.x, `^0.0` spans 0.0.x, `~1` spans 1.x.
+- Partial comparators follow the named series (`>1.2` → `>=1.3.0`, `<=1.2` → `<1.3.0-0`, `=1.2` → 1.2.x); hyphen upper endpoints expand the same way.
+- Bare prerelease versions such as `1.2.3-beta` parse as exact pins; `^1.2.3-beta.1` keeps its prerelease lower bound.
+- Generated upper bounds use the `-0` sentinel so `<1.3.0-0` excludes `1.3.0-alpha` rather than admitting it.
+- `subset` no longer treats an unbounded inner range as contained by a bounded outer range.
+- Prereleases require an opt-in comparator on the same `major.minor.patch`, matching npm's default policy (`>=1.0.0` rejects `1.5.0-beta`).
 
 - `examples/ci-gate`: a runnable downstream consumer module that composes `resolve_manifest`, `format_lockfile`, `verify_lockfile` and the release policy into a CI gate (`solve` / `check` / `policy` / `all`). It ships a committed manifest and lockfile, a bash CI wrapper, and seven tests that assert the gate fails on stale lockfiles, out-of-catalog versions, major bumps and downgrades. Wired into GitHub Actions. Non-test effective lines reach 2504; total tests reach 82.
 

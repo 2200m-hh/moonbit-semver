@@ -17,7 +17,7 @@
 
 - [ ] 本期新增代码已推送：`algebra.mbt`、`cmd_algebra`、resolver 代数提示、测试。
 - [ ] `moon check --deny-warn` 通过。
-- [ ] `moon test --target js --deny-warn`：91/91。
+- [ ] `moon test --target js --deny-warn`：97/97。
 - [ ] README 第一屏是“约束代数 + 冲突解释”，不是“又一个 SemVer 解析器”。
 - [ ] 项目说明承认 `moonsver` 已覆盖基础解析，明确本期新增边界。
 - [ ] 仓库在 12 月 1 日之后有连续、非空提交（不要一次性堆）。
